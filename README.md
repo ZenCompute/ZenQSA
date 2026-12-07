@@ -1,6 +1,6 @@
 # ZenQSA
 
-**In-place NVFP4 QSA sparse prefill CUDA kernels for Qwen4-35B-A3B on NVIDIA Blackwell RTX GPUs (SM120 / SM121)** — with drop-in integration for [SGLang](https://github.com/sgl-project/sglang).
+**In-place NVFP4 QSA sparse prefill CUDA kernels for Qwen4-35B-A3B on NVIDIA Blackwell RTX GPUs (SM120 / SM121)** — with drop-in integration for [SGLang](https://github.com/sgl-project/sglang) (upstream PR: [sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960)).
 
 ZenQSA combines ideas from [**ZenMargin**](https://github.com/wrencanfly/ZenMargin), [**ZenAttention**](https://github.com/wrencanfly/ZenAttention), and SGLang's tile-union sparse attention framework to read SGLang's default compressed `fp4_e4m3_block16` KV cache pool **directly in place** on RTX 5090 / RTX PRO 6000 Blackwell GPUs — eliminating BF16 KV unpacking (`pack_qsa_prefill_kv`) and accelerating QSA sparse prefill attention by **3.44×–3.90×** inside SGLang (**−11% to −12.4% end-to-end TTFT**, up to **−807 ms at 128K context**) with **100% Needle-in-a-Haystack (32K–128K)** and **zero GSM8K degradation**.
 
