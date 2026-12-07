@@ -82,7 +82,9 @@ class QsaFp4PrefillSM120Scratch:
 
     def __init__(self, device: torch.device) -> None:
         self.device = torch.device(device)
-        self.num_sms = torch.cuda.get_device_properties(self.device).multi_processor_count
+        self.num_sms = torch.cuda.get_device_properties(
+            self.device
+        ).multi_processor_count
         self.bitmap = torch.zeros(0, dtype=torch.int32, device=self.device)
         self.uid = torch.empty(0, dtype=torch.int32, device=self.device)
         self.umask = torch.empty(0, dtype=torch.int32, device=self.device)
@@ -109,8 +111,12 @@ class QsaFp4PrefillSM120Scratch:
             acc_need = part_slots * (64 * HD)
             ml_need = part_slots * (64 * 2)
             if acc_need > self.part_acc.numel():
-                self.part_acc = torch.empty(acc_need, dtype=torch.float32, device=self.device)
-                self.part_ml = torch.empty(ml_need, dtype=torch.float32, device=self.device)
+                self.part_acc = torch.empty(
+                    acc_need, dtype=torch.float32, device=self.device
+                )
+                self.part_ml = torch.empty(
+                    ml_need, dtype=torch.float32, device=self.device
+                )
 
 
 def _choose_nsplit(n_tiles: int, num_sms: int) -> int:
@@ -135,6 +141,8 @@ def can_use_qsa_fp4_prefill_sm120(
 ) -> bool:
     """Return True if the tensors and batch shape satisfy the SM120 FP4 prefill contract."""
     if not is_qsa_fp4_prefill_sm120_available(q.device):
+        return False
+    if torch.cuda.is_current_stream_capturing():
         return False
     T = q.shape[0]
     if T == 0 or not q_lens or sum(q_lens) != T or len(q_lens) != len(kv_lens_cpu):

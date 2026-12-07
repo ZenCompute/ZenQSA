@@ -127,6 +127,8 @@ def can_use_qsa_fp4_prefill_sm120(
 ) -> bool:
     if not is_sm120_available(q.device):
         return False
+    if torch.cuda.is_current_stream_capturing():
+        return False
     T = q.shape[0]
     if T == 0 or not q_lens or sum(q_lens) != T or len(q_lens) != len(kv_lens_cpu):
         return False

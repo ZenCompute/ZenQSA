@@ -28,7 +28,7 @@ constexpr int kGRP = 8;
 constexpr int kG = 8;
 constexpr int kBLK = 4;
 constexpr int kKVRow = 144;         // 128 B FP4 codes + 16 B UE4M3 scales (9 * 16 B -> 0-conflict ldmatrix)
-constexpr int kVBStrideFP16 = 264;  // 256 + 8 halfs = 528 B (0-conflict ldmatrix.trans)
+constexpr int kVBStrideFP16 = 264;  // 256 + 8 halves = 528 B (0-conflict ldmatrix.trans)
 constexpr int kWideOverlapInv = 7;
 
 // ---------------------------------------------------------------------------

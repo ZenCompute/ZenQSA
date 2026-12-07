@@ -58,8 +58,8 @@ ZenQSA replaces that path with a self-contained SM120 CUDA pipeline:
 
 | Evaluation | Baseline SGLang | **ZenQSA Exact-V** | **ZenQSA FP8-PV** |
 | --- | ---: | ---: | ---: |
+| **Full GSM8K** (all **1,319** official test problems, 4-shot CoT) | **1237 / 1319 (93.78%)** | **1242 / 1319 (94.16%)** | **1245 / 1319 (94.39%)** |
 | **Needle-in-a-Haystack** (32K × 5, 64K × 5, 128K × 3 depths) | **13 / 13 (100.0%)** | **13 / 13 (100.0%)** | **13 / 13 (100.0%)** |
-| **GSM8K** (100 official test problems) | **96 / 100 (96.0%)** | **98 / 100 (98.0%)** | **97 / 100 (97.0%)** |
 | Real 32K Layer Rel L2 Error vs FP32 (`novel` & `code` L3/L19/L39) | — | `0.26–0.33%` | `0.70–1.27%` |
 
 ### 4. Standalone Real-Qwen4 Layer Microbenchmarks (8K Chunk @ 32K Context, Full Pipeline)

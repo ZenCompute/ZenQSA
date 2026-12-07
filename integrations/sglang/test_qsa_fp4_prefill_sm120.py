@@ -34,8 +34,14 @@ TOPK = 2051
 
 def _make_fp4_pool(num_slots: int, seed: int = 0):
     g = torch.Generator(device="cuda").manual_seed(seed)
-    kp = torch.randn(num_slots, 2, 256, dtype=torch.bfloat16, device="cuda", generator=g) * 0.7
-    vp = torch.randn(num_slots, 2, 256, dtype=torch.bfloat16, device="cuda", generator=g) * 0.7
+    kp = (
+        torch.randn(num_slots, 2, 256, dtype=torch.bfloat16, device="cuda", generator=g)
+        * 0.7
+    )
+    vp = (
+        torch.randn(num_slots, 2, 256, dtype=torch.bfloat16, device="cuda", generator=g)
+        * 0.7
+    )
     kc = torch.zeros(num_slots, 2, 128, dtype=torch.uint8, device="cuda")
     vc = torch.zeros_like(kc)
     ks = torch.zeros(num_slots, 2, 16, dtype=torch.uint8, device="cuda")
@@ -67,7 +73,9 @@ def _fp32_reference(q, kdq, vdq, idx, cu_q, kv_lens, r2t, req_idx, scale):
                 qh = q[row, 8 * h : 8 * h + 8].float()
                 kk = kdq[sl, h].float()
                 vv = vdq[sl, h].float()
-                out[row, 8 * h : 8 * h + 8] = torch.softmax(scale * (qh @ kk.T), dim=-1) @ vv
+                out[row, 8 * h : 8 * h + 8] = (
+                    torch.softmax(scale * (qh @ kk.T), dim=-1) @ vv
+                )
     return out
 
 
@@ -85,7 +93,9 @@ def _fp32_reference(q, kdq, vdq, idx, cu_q, kv_lens, r2t, req_idx, scale):
     ],
 )
 @pytest.mark.parametrize("use_fp8_pv", [False, True])
-def test_qsa_fp4_prefill_sm120_parity(q_lens, kv_lens_list, mode, nsplit, zero_row, use_fp8_pv):
+def test_qsa_fp4_prefill_sm120_parity(
+    q_lens, kv_lens_list, mode, nsplit, zero_row, use_fp8_pv
+):
     torch.manual_seed(42)
     B = len(q_lens)
     T = sum(q_lens)
@@ -118,7 +128,9 @@ def test_qsa_fp4_prefill_sm120_parity(q_lens, kv_lens_list, mode, nsplit, zero_r
                 n_blks = min(vis // 4, 512)
                 if n_blks > 0:
                     start_b = max(0, (vis // 4) - n_blks)
-                    blks = torch.arange(start_b, start_b + n_blks, device="cuda", dtype=torch.int32)
+                    blks = torch.arange(
+                        start_b, start_b + n_blks, device="cuda", dtype=torch.int32
+                    )
                     toks = (
                         blks[:, None] * 4
                         + torch.arange(4, device="cuda", dtype=torch.int32)[None, :]
@@ -130,7 +142,9 @@ def test_qsa_fp4_prefill_sm120_parity(q_lens, kv_lens_list, mode, nsplit, zero_r
                         idx[row, n_blks * 4 + t] = tail_start + t
             else:
                 k_take = min(vis, 256)
-                idx[row, :k_take] = torch.randperm(vis, device="cuda", dtype=torch.int32)[:k_take]
+                idx[row, :k_take] = torch.randperm(
+                    vis, device="cuda", dtype=torch.int32
+                )[:k_take]
 
     assert can_use_qsa_fp4_prefill_sm120(
         q, kc, ks, vc, vs, idx, r2t, q_lens, kv_lens_list
