@@ -4,10 +4,10 @@ Operates directly on SGLang's compressed ``fp4_e4m3_block16`` KV cache pool with
 unpacking K/V to BF16 (bypassing ``pack_qsa_prefill_kv``).
 
 Algorithmic & architectural lineage:
-  - Two-limb shared-scale NVFP4 query decomposition (ZenMargin: wrencanfly/ZenMargin)
+  - Two-limb shared-scale NVFP4 query decomposition (ZenMargin: ZenCompute/ZenMargin)
     using SM120 block-scaled ``mma.sync.m16n8k64.kind::mxf4nvf4`` Tensor Cores for QK^T.
   - Optional FP8-PV mode using SM120 full-rate ``mma.sync.m16n8k32.f16.e4m3.e4m3.f16``
-    with rounded-P softmax denominator normalization (ZenAttention: wrencanfly/ZenAttention),
+    with rounded-P softmax denominator normalization (ZenAttention: ZenCompute/ZenAttention),
     alongside a lossless Exact-V FP16 PV mode (~0.3% relative L2 error).
   - Self-contained CUDA tile-union 4-token block deduplication (G=8 rows/tile),
     split-K merge for short/multi-turn extends, and in-place FP4 per-row fallback for

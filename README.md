@@ -2,7 +2,7 @@
 
 **In-place NVFP4 QSA sparse prefill CUDA kernels for Qwen4-35B-A3B on NVIDIA Blackwell RTX GPUs (SM120 / SM121)** — with drop-in integration for [SGLang](https://github.com/sgl-project/sglang) (upstream PR: [sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960)).
 
-ZenQSA combines ideas from [**ZenMargin**](https://github.com/wrencanfly/ZenMargin), [**ZenAttention**](https://github.com/wrencanfly/ZenAttention), and SGLang's tile-union sparse attention framework to read SGLang's default compressed `fp4_e4m3_block16` KV cache pool **directly in place** on RTX 5090 / RTX PRO 6000 Blackwell GPUs — eliminating BF16 KV unpacking (`pack_qsa_prefill_kv`) and accelerating QSA sparse prefill attention by **3.44×–3.90×** inside SGLang (**−11% to −12.4% end-to-end TTFT**, up to **−807 ms at 128K context**) with **100% Needle-in-a-Haystack (32K–128K)** and **zero GSM8K degradation**.
+ZenQSA combines ideas from [**ZenMargin**](https://github.com/ZenCompute/ZenMargin), [**ZenAttention**](https://github.com/ZenCompute/ZenAttention), and SGLang's tile-union sparse attention framework to read SGLang's default compressed `fp4_e4m3_block16` KV cache pool **directly in place** on RTX 5090 / RTX PRO 6000 Blackwell GPUs — eliminating BF16 KV unpacking (`pack_qsa_prefill_kv`) and accelerating QSA sparse prefill attention by **3.44×–3.90×** inside SGLang (**−11% to −12.4% end-to-end TTFT**, up to **−807 ms at 128K context**) with **100% Needle-in-a-Haystack (32K–128K)** and **zero GSM8K degradation**.
 
 ---
 
@@ -12,12 +12,12 @@ Qwen4-35B-A3B's sparse full-attention (QSA) layers use 16 query heads, 2 KV head
 
 ZenQSA replaces that path with a self-contained SM120 CUDA pipeline:
 
-1. **Two-Limb Shared-Scale NVFP4 Query Decomposition ([ZenMargin](https://github.com/wrencanfly/ZenMargin))**:
+1. **Two-Limb Shared-Scale NVFP4 Query Decomposition ([ZenMargin](https://github.com/ZenCompute/ZenMargin))**:
    - Quantizes BF16 `Q` on-the-fly inside the CTA prologue (reusing SMEM, zero extra kernel launch or workspace) into two residual NVFP4 E2M1 limbs sharing one per-row FP32 scale.
    - Executes `Q K^T` directly against the compressed FP4 KV pool on native SM120 block-scaled FP4 Tensor Cores (`mma.sync.aligned.m16n8k64.kind::mxf4nvf4.block_scale.scale_vec::4X.f32.e2m1.e2m1.f32.ue4m3`, ~2000 TFLOPS on RTX 5090).
    - Cuts QK quantization error to ~0.3% relative L2 (vs ~3–5% for single-limb FP4).
 
-2. **Two Value-Path Modes — Exact-V (Default) & FP8-PV ([ZenAttention](https://github.com/wrencanfly/ZenAttention))**:
+2. **Two Value-Path Modes — Exact-V (Default) & FP8-PV ([ZenAttention](https://github.com/ZenCompute/ZenAttention))**:
    - **Exact-V (`use_fp8_pv=False`, default)**: Dequantizes FP4 V directly to FP16 in SMEM (0-conflict layout) and accumulates with `m16n8k16` FP16 Tensor Cores (`BN=32`, `NBUF=3`, 45.9 KB SMEM, 2 CTAs/SM, 0 register spills). Achieves **0.26–0.33% relative L2 error** vs FP32 reference.
    - **FP8-PV (`use_fp8_pv=True`, opt-in)**: Exploits SM120's **full-rate 1003 TFLOPS** `mma.sync.aligned.m16n8k32.f16.e4m3.e4m3.f16` (2× faster than FP32-accumulate FP8 MMA on GeForce Blackwell), using a 0-conflict in-warp 4×4 shuffle-transpose into swizzled FP8 SMEM (`BN=64`, 36.4 KB SMEM, 2 CTAs/SM, only 2 `__syncthreads()` per 64 keys). Applies **ZenAttention's rounded-P softmax denominator** (summing the exact FP8-rounded weights rather than raw `exp2` weights) with `P_SCALE=16.0`, `V_SCALE=0.5` (FP16 accumulator overflow-safe up to `|V| = 128`). Achieves **0.70–1.27% relative L2 error** and **3.90× QSA speedup**.
 
@@ -85,7 +85,7 @@ ZenQSA replaces that path with a self-contained SM120 CUDA pipeline:
 ### Install
 
 ```bash
-git clone https://github.com/wrencanfly/ZenQSA.git
+git clone https://github.com/ZenCompute/ZenQSA.git
 cd ZenQSA
 
 # Option A: JIT build on first call (fastest install)
@@ -152,9 +152,11 @@ See [`integrations/sglang/README.md`](integrations/sglang/README.md) for full de
 
 ## Related Work & Acknowledgments
 
-ZenQSA builds directly upon:
-- [**ZenMargin**](https://github.com/wrencanfly/ZenMargin) — shared-scale two-limb NVFP4 query quantization and SM120 block-scaled `m16n8k64` FP4 attention design.
-- [**ZenAttention**](https://github.com/wrencanfly/ZenAttention) — rounded-P softmax denominator normalization and SM120 FP8-f16acc PV co-design.
+Part of [**ZenCompute**](https://github.com/ZenCompute) — *hardware × model co-design*:
+- [**ZenQwen-4**](https://github.com/ZenCompute/ZenQwen-4) — one-command RTX 5090 SGLang accelerator combining ZenQSA + ZenMoE (`1.34×–1.44×` TTFT, `194.6 tok/s` `bs=1` decode).
+- [**ZenMoE**](https://github.com/ZenCompute/ZenMoE) ([sgl-project/sglang#56196](https://github.com/sgl-project/sglang/pull/56196)) — companion unified SM120 NVFP4 SwiGLU MoE kernel (`4.60×` vs Marlin, `+10–11%` decode vs CUTLASS).
+- [**ZenMargin**](https://github.com/ZenCompute/ZenMargin) — shared-scale two-limb NVFP4 query quantization and SM120 block-scaled `m16n8k64` FP4 attention design.
+- [**ZenAttention**](https://github.com/ZenCompute/ZenAttention) — rounded-P softmax denominator normalization and SM120 FP8-f16acc PV co-design.
 - [**SGLang**](https://github.com/sgl-project/sglang) — Qwen4 QSA `fp4_e4m3_block16` KV cache format and tile-union block-deduplication strategy (PR #55526).
 
 ## License
