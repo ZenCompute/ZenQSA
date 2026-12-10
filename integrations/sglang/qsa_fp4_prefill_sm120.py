@@ -36,7 +36,6 @@ G = 8
 BLK = 4
 LOG2E = 1.4426950408889634
 WIDE_BLOCKS = 1 << 30
-MAX_CONTEXT_TOKENS = 262144
 MAX_UCAP = 4096  # covers up to 16,384 unique union keys per 8-row tile; wider tiles rescue via row kernel
 MAX_SPLIT = 32
 DIRECT_MAX_ROWS = 64
@@ -148,7 +147,7 @@ def can_use_qsa_fp4_prefill_sm120(
     if T == 0 or not q_lens or sum(q_lens) != T or len(q_lens) != len(kv_lens_cpu):
         return False
     max_k = max(kv_lens_cpu, default=0)
-    if max_k <= 0 or max_k > MAX_CONTEXT_TOKENS:
+    if max_k <= 0:
         return False
     if any(ql <= 0 or ql > kl for ql, kl in zip(q_lens, kv_lens_cpu)):
         return False
